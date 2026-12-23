@@ -194,6 +194,27 @@ describe("AxiosConverter", () => {
       },
     };
 
+    test("should drop noise headers and keep credentials", () => {
+      const curl = AxiosConverter.toCurl(
+        {
+          url: "http://www.example.com",
+          headers: {
+            Host: "other.com",
+            "Content-Length": "10",
+            "Accept-Encoding": "gzip",
+            "sec-fetch-mode": "cors",
+            Authorization: "Bearer secret",
+            "X-Api-Key": "key",
+          },
+        },
+        { headers: [] },
+      );
+
+      expect(curl).toBe(
+        "curl --location -g --request GET 'http://www.example.com' --header 'Authorization: Bearer secret' --header 'X-Api-Key: key'",
+      );
+    });
+
     test("should mask multiple headers without affecting their names", () => {
       const curl = AxiosConverter.toCurl(
         {

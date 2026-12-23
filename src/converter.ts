@@ -21,6 +21,10 @@ export type AnonymizeOptions = {
 
 const AXIOS_HEADER_GROUPS = ["common", "delete", "get", "head", "post", "put", "patch"];
 
+// Headers that curl sets itself, break a replay or are browser/proxy noise
+const NOISE_HEADERS =
+  /^(host|content-length|connection|keep-alive|transfer-encoding|te|trailer|upgrade|expect|accept-encoding|if-none-match|if-modified-since|priority|dnt|upgrade-insecure-requests|sec-ch-.*|sec-fetch-.*|x-forwarded-.*|x-real-ip|forwarded|via)$/i;
+
 export class AxiosConverter {
   /**
    * Converts an Axios request config (or an Axios error, through its `.config`) into a cURL command.
@@ -81,6 +85,7 @@ export class AxiosConverter {
       .filter((key) => {
         const name = key.toLowerCase();
         if (headers[key] === undefined || AXIOS_HEADER_GROUPS.includes(key)) return false;
+        if (NOISE_HEADERS.test(name)) return false;
         if (dropContentType && name === "content-type") return false;
         // Axios replaces Authorization when `auth` is set.
         return !(hasAuth && name === "authorization");

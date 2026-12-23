@@ -18,7 +18,7 @@ declare module "axios-safe-curl" {
     query?: string[];
   };
 
-  export class AxiosConverter {
+  export class AxiosSafeCurl {
     /**
      * Converts an Axios config (or an Axios error, through its `.config`) into a cURL command.
      * @param request Axios config or an object with `.config`

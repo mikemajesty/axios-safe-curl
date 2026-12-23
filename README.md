@@ -30,7 +30,7 @@ The simplest way to use the converter is to pass an Axios error directly to `toC
 
 ```ts
 import axios from 'axios';
-import { AxiosConverter } from 'nestjs-convert-to-curl';
+import { AxiosSafeCurl } from 'nestjs-convert-to-curl';
 
 try {
   await axios.post('https://api.example.com/users', {
@@ -38,7 +38,7 @@ try {
     email: 'john@example.com',
   });
 } catch (error) {
-  console.log(AxiosConverter.toCurl(error));
+  console.log(AxiosSafeCurl.toCurl(error));
 }
 ```
 
@@ -61,7 +61,7 @@ try {
   );
 } catch (error) {
   console.log(
-    AxiosConverter.toCurl(error, {
+    AxiosSafeCurl.toCurl(error, {
       body: ['password'],
       headers: ['authorization'],
       query: ['api_key'],
@@ -89,7 +89,7 @@ The second argument accepts an `AnonymizeOptions` object with three optional pro
 For example, nested body properties can be masked using dot notation:
 
 ```ts
-AxiosConverter.toCurl(error, {
+AxiosSafeCurl.toCurl(error, {
   body: ['password', 'credentials.ssn'],
 });
 ```
@@ -97,7 +97,7 @@ AxiosConverter.toCurl(error, {
 The legacy array syntax is also supported and masks body fields only:
 
 ```ts
-AxiosConverter.toCurl(error, ['password', 'credentials.ssn']);
+AxiosSafeCurl.toCurl(error, ['password', 'credentials.ssn']);
 ```
 
 **URL credentials are always masked.** For example, a password in `https://user:password@host` is replaced automatically, regardless of the masking options.
@@ -115,7 +115,7 @@ For example, a value such as `O'Brien` is escaped without breaking the surroundi
 You don't need an Axios error to generate a cURL command. You can also pass an Axios request configuration directly.
 
 ```ts
-import { AxiosConverter } from 'nestjs-convert-to-curl';
+import { AxiosSafeCurl } from 'nestjs-convert-to-curl';
 
 const config = {
   method: 'GET',
@@ -124,7 +124,7 @@ const config = {
   headers: { Accept: 'application/json' },
 };
 
-console.log(AxiosConverter.toCurl(config));
+console.log(AxiosSafeCurl.toCurl(config));
 ```
 
 **Output:**
@@ -135,7 +135,7 @@ curl --location -g --request GET 'https://api.example.com/users?page=1&limit=10'
 
 ## API Reference
 
-### `AxiosConverter.toCurl(request, anonymize?)`
+### `AxiosSafeCurl.toCurl(request, anonymize?)`
 
 Converts an Axios request configuration or error into a cURL command.
 

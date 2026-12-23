@@ -7,7 +7,7 @@ import {
   RawAxiosRequestHeaders,
 } from "axios";
 
-import { AxiosConverter, MASK } from "../converter";
+import { AxiosSafeCurl, MASK } from "../converter";
 
 // Runs the generated command with `curl` replaced by a shell function that prints each argument,
 // proving how a real shell would split and interpret it.
@@ -16,10 +16,10 @@ const parseWithShell = (curl: string): string[] => {
   return execFileSync("sh", ["-c", script]).toString().split("\0").slice(0, -1);
 };
 
-describe("AxiosConverter", () => {
+describe("AxiosSafeCurl", () => {
   describe("GET", () => {
     test("should convert a GET request", () => {
-      const curl = AxiosConverter.toCurl({
+      const curl = AxiosSafeCurl.toCurl({
         method: "get",
         url: "http://www.example.com",
         headers: { Accept: "application/json" },
@@ -31,7 +31,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should append params to the query string", () => {
-      const curl = AxiosConverter.toCurl({
+      const curl = AxiosSafeCurl.toCurl({
         url: "http://www.example.com?foo=bar",
         params: { page: 1, empty: null },
       });
@@ -46,7 +46,7 @@ describe("AxiosConverter", () => {
         method: "delete",
         url: "http://www.example.com/1",
       } as InternalAxiosRequestConfig;
-      const curl = AxiosConverter.toCurl({
+      const curl = AxiosSafeCurl.toCurl({
         config: config as InternalAxiosRequestConfig,
       } as AxiosError);
 
@@ -61,7 +61,7 @@ describe("AxiosConverter", () => {
       });
       headers.common = { Accept: "x" };
 
-      const curl = AxiosConverter.toCurl({
+      const curl = AxiosSafeCurl.toCurl({
         url: "http://www.example.com",
         headers,
       });
@@ -85,7 +85,7 @@ describe("AxiosConverter", () => {
     };
 
     test("should keep the legacy array form masking body fields only", () => {
-      const curl = AxiosConverter.toCurl(request, ["password", "employee.cpf"]);
+      const curl = AxiosSafeCurl.toCurl(request, ["password", "employee.cpf"]);
 
       expect(curl).toBe(
         `curl --location -g --request POST 'http://www.example.com' --header 'Content-Type: application/json' --data-raw '{"foo":"bar","password":"${MASK}","employee":{"name":"Mike","cpf":"${MASK}"}}'`,
@@ -93,14 +93,14 @@ describe("AxiosConverter", () => {
     });
 
     test("should mask body fields through the options object", () => {
-      const curl = AxiosConverter.toCurl(request, { body: ["password"] });
+      const curl = AxiosSafeCurl.toCurl(request, { body: ["password"] });
 
       expect(curl).toContain(`"password":"${MASK}"`);
       expect(curl).toContain('"cpf":"41288055800"');
     });
 
     test("should mask the entire body when a non-JSON string cannot be parsed", () => {
-      const curl = AxiosConverter.toCurl(
+      const curl = AxiosSafeCurl.toCurl(
         { ...request, data: '{"password": "123", broken' },
         ["password"],
       );
@@ -111,7 +111,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should mask multiple nested fields through the options object", () => {
-      const curl = AxiosConverter.toCurl(request, {
+      const curl = AxiosSafeCurl.toCurl(request, {
         body: ["password", "employee.cpf"],
       });
 
@@ -124,7 +124,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should not mask body fields that are not configured", () => {
-      const curl = AxiosConverter.toCurl(request, {
+      const curl = AxiosSafeCurl.toCurl(request, {
         body: ["password"],
       });
 
@@ -134,7 +134,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should mask the entire body when malformed JSON is received", () => {
-      const curl = AxiosConverter.toCurl(
+      const curl = AxiosSafeCurl.toCurl(
         {
           method: "post",
           url: "http://www.example.com",
@@ -148,7 +148,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should not include data when the body is undefined", () => {
-      const curl = AxiosConverter.toCurl({
+      const curl = AxiosSafeCurl.toCurl({
         method: "post",
         url: "http://www.example.com",
       });
@@ -157,7 +157,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should preserve an empty object as a JSON body", () => {
-      const curl = AxiosConverter.toCurl({
+      const curl = AxiosSafeCurl.toCurl({
         method: "post",
         url: "http://www.example.com",
         data: {},
@@ -167,7 +167,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should preserve explicitly provided data for GET requests", () => {
-      const curl = AxiosConverter.toCurl({ ...request, method: "get" });
+      const curl = AxiosSafeCurl.toCurl({ ...request, method: "get" });
 
       expect(curl).toContain("--request GET");
       expect(curl).toContain("--data-raw");
@@ -175,7 +175,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should represent a Buffer body as a placeholder", () => {
-      const curl = AxiosConverter.toCurl({
+      const curl = AxiosSafeCurl.toCurl({
         ...request,
         data: Buffer.from("binary"),
       });
@@ -195,7 +195,7 @@ describe("AxiosConverter", () => {
     };
 
     test("should drop noise headers and keep credentials", () => {
-      const curl = AxiosConverter.toCurl(
+      const curl = AxiosSafeCurl.toCurl(
         {
           url: "http://www.example.com",
           headers: {
@@ -216,7 +216,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should mask multiple headers without affecting their names", () => {
-      const curl = AxiosConverter.toCurl(
+      const curl = AxiosSafeCurl.toCurl(
         {
           url: "http://www.example.com",
           headers: {
@@ -240,7 +240,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should preserve unconfigured headers when masking others", () => {
-      const curl = AxiosConverter.toCurl(
+      const curl = AxiosSafeCurl.toCurl(
         {
           url: "http://www.example.com",
           headers: {
@@ -258,7 +258,7 @@ describe("AxiosConverter", () => {
       expect(curl).not.toContain("secret-token");
     });
     test("should mask sensitive headers by default", () => {
-      const curl = AxiosConverter.toCurl(request);
+      const curl = AxiosSafeCurl.toCurl(request);
 
       expect(curl).toContain("--header 'Authorization: ******'");
       expect(curl).toContain("--header 'Cookie: ******'");
@@ -266,13 +266,13 @@ describe("AxiosConverter", () => {
     });
 
     test("should not mask headers when the list is empty", () => {
-      const curl = AxiosConverter.toCurl(request, { headers: [] });
+      const curl = AxiosSafeCurl.toCurl(request, { headers: [] });
 
       expect(curl).toContain("--header 'Authorization: Bearer secret'");
     });
 
     test("should mask listed headers case-insensitively and keep the others", () => {
-      const curl = AxiosConverter.toCurl(request, {
+      const curl = AxiosSafeCurl.toCurl(request, {
         headers: ["authorization", "COOKIE"],
       });
 
@@ -285,7 +285,7 @@ describe("AxiosConverter", () => {
 
   describe("query", () => {
     test("should not mask query parameters by default", () => {
-      const curl = AxiosConverter.toCurl({
+      const curl = AxiosSafeCurl.toCurl({
         url: "http://www.example.com?api_key=secret",
       });
 
@@ -293,7 +293,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should preserve unmasked query parameters", () => {
-      const curl = AxiosConverter.toCurl(
+      const curl = AxiosSafeCurl.toCurl(
         {
           url: "http://www.example.com",
           params: {
@@ -313,7 +313,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should mask query parameters case-insensitively", () => {
-      const curl = AxiosConverter.toCurl(
+      const curl = AxiosSafeCurl.toCurl(
         {
           url: "http://www.example.com?API_KEY=secret&Page=1",
         },
@@ -328,7 +328,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should mask listed keys from the URL and from params, keeping the rest untouched", () => {
-      const curl = AxiosConverter.toCurl(
+      const curl = AxiosSafeCurl.toCurl(
         {
           url: "http://www.example.com/a%20b?API_KEY=secret&page=1#top",
           params: { access_token: "secret", q: "a b" },
@@ -342,7 +342,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should match encoded keys", () => {
-      const curl = AxiosConverter.toCurl(
+      const curl = AxiosSafeCurl.toCurl(
         { url: "http://www.example.com?api%5Fkey=secret" },
         { query: ["api_key"] },
       );
@@ -353,7 +353,7 @@ describe("AxiosConverter", () => {
 
   describe("URL credentials", () => {
     test("should always mask the password in the URL", () => {
-      const curl = AxiosConverter.toCurl({
+      const curl = AxiosSafeCurl.toCurl({
         url: "https://user:p%40ss@www.example.com/path?x=1",
       });
 
@@ -361,7 +361,7 @@ describe("AxiosConverter", () => {
     });
 
     test("should keep a URL without credentials untouched", () => {
-      const curl = AxiosConverter.toCurl({
+      const curl = AxiosSafeCurl.toCurl({
         url: "https://www.example.com/users/me@home",
       });
 
@@ -377,7 +377,7 @@ describe("AxiosConverter", () => {
       };
 
       const args = parseWithShell(
-        AxiosConverter.toCurl({
+        AxiosSafeCurl.toCurl({
           method: "post",
           url: "http://www.example.com?q=it's",
           headers: { "X-Name": "O'Brien" },
@@ -402,7 +402,7 @@ describe("AxiosConverter", () => {
       const injection = "'; echo INJECTED; '";
 
       const args = parseWithShell(
-        AxiosConverter.toCurl({
+        AxiosSafeCurl.toCurl({
           method: "post",
           url: "http://www.example.com",
           data: injection,

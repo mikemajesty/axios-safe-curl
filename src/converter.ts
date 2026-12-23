@@ -25,7 +25,7 @@ const AXIOS_HEADER_GROUPS = ["common", "delete", "get", "head", "post", "put", "
 const NOISE_HEADERS =
   /^(host|content-length|connection|keep-alive|transfer-encoding|te|trailer|upgrade|expect|accept-encoding|if-none-match|if-modified-since|priority|dnt|upgrade-insecure-requests|sec-ch-.*|sec-fetch-.*|x-forwarded-.*|x-real-ip|forwarded|via)$/i;
 
-export class AxiosConverter {
+export class AxiosSafeCurl {
   /**
    * Converts an Axios request config (or an Axios error, through its `.config`) into a cURL command.
    * @param request Axios config or an object with `.config`
